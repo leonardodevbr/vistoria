@@ -13,9 +13,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [\App\Http\Middleware\PreventStaleGuestPages::class]);
         $middleware->alias(['admin' => \App\Http\Middleware\AdminOnly::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // 419 (sessão expirada) em página: volta ao login/formulário com token novo em vez da tela de erro
+        $exceptions->render(fn (\Throwable $e, \Illuminate\Http\Request $request) => \App\Support\ExpiredSessionResponse::render($e, $request));
         $exceptions->renderable(function (NotFoundHttpException $e, $request) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Registro não encontrado.'], 404);
